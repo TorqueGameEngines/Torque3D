@@ -3719,8 +3719,8 @@ void WorldEditor::colladaExportSelection( const String &path )
          Con::warnf( "colladaExportObjectList() - object %i returned no geometry.", pObj->getId() );               
    }
 #ifdef TORQUE_ASSIMP
-   ColladaUtils::exportMeshes(path, polyList, gMeshExportFormat);
-#elif
+   ColladaUtils::exportMeshes(path, polyList, gMeshExportFormat, orientation);
+#else
    // Use a ColladaUtils function to do the actual export to a Collada file
    ColladaUtils::exportToCollada( path, polyList );
 #endif
@@ -3974,17 +3974,6 @@ bool WorldEditor::makeSelectionAMesh(const char *filename)
       return false;
    }
 
-   // SimGroup we collect prefab objects into.
-   SimGroup *group = new SimGroup();
-   group->registerObject();
-
-   // Transform from World to Prefab space.
-   MatrixF fabMat(true);
-   fabMat.setPosition(mSelected->getCentroid());
-   fabMat.inverse();
-
-   MatrixF objMat;
-
    Vector< SceneObject* > objectList;
 
    for ( S32 i = 0; i < mSelected->size(); i++ )
@@ -4040,9 +4029,6 @@ bool WorldEditor::makeSelectionAMesh(const char *filename)
    orientation.setPosition(centroid);
    orientation.inverse();
 
-   OptimizedPolyList polyList;
-   polyList.setBaseTransform(orientation);
-
    ColladaUtils::ExportData exportData;
 
    for (S32 i = 0; i < objectList.size(); i++)
@@ -4056,8 +4042,8 @@ bool WorldEditor::makeSelectionAMesh(const char *filename)
    //Now that we have all of our mesh data, process it so we can correctly collapse everything.
    exportData.processData();
 #ifdef TORQUE_ASSIMP
-   ColladaUtils::exportMeshes(filename, exportData, gMeshExportFormat);
-#elif
+   ColladaUtils::exportMeshes(filename, exportData, gMeshExportFormat, orientation);
+#else
    //recenter generated visual mesh results
    for (U32 dl = 0; dl < exportData.colMeshes.size(); dl++)
    {

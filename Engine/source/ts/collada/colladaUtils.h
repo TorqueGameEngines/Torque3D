@@ -382,7 +382,7 @@ namespace ColladaUtils
       ExportErr getExportError() const { return mError; }
 
       // Gather the scene data for conversion
-      bool gatherScene(); 
+      bool gatherScene(MatrixF& rootMat);
       // Build the scene graph for the Assimp scene
       bool buildSceneGraph();
       // Fill the Assimp meshes with the source mesh data. include unique filtering/cloning
@@ -405,8 +405,8 @@ namespace ColladaUtils
    String  getFormatExtension(const String& format);
    // Convert a Torque MatrixF to an Assimp aiMatrix4x4
    void    toAssimpMat(const MatrixF& inMat, const Point3F& scale, aiMatrix4x4& outMat);
-   bool    exportMeshes(const Torque::Path& inPath, OptimizedPolyList& polyList, const String& format, const String& meshName = String::EmptyString);
-   bool    exportMeshes(const Torque::Path& inPath, const ExportData& exportData, const String& format);
+   bool    exportMeshes(const Torque::Path& inPath, OptimizedPolyList& polyList, const String& format, MatrixF& rootMat, const String& meshName = String::EmptyString);
+   bool    exportMeshes(const Torque::Path& inPath, const ExportData& exportData, const String& format, MatrixF& rootMat);
 #endif
 
 };

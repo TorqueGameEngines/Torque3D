@@ -3245,7 +3245,7 @@ ExportWorkspace::~ExportWorkspace()
    mMeshList.clear();
 }
 
-bool ColladaUtils::ExportWorkspace::gatherScene()
+bool ColladaUtils::ExportWorkspace::gatherScene(MatrixF& rootMat)
 {
    mError.mStage = ExportErr::Gather;
    // reserve space for the meshes and materials
@@ -3256,21 +3256,7 @@ bool ColladaUtils::ExportWorkspace::gatherScene()
    if (shapeCount == 0 || !mScene)
       return false;
 
-   //reconstruct the base transform for the scene by finding the largest object in the scene and using its transform as the base.
-   F32 maxLen = -1.0f;
-   for (U32 shapeIdx = 0; shapeIdx < shapeCount; ++shapeIdx)
-   {
-      SceneObject* sObj = mSrcData.meshData[shapeIdx].originatingObject;
-      if (sObj && !(sObj->isGlobalBounds()))
-      {
-         F32 testLen = sObj->getWorldBox().len_max();
-         if (testLen > maxLen)
-         {
-            maxLen = testLen;
-            mBaseXform = sObj->getTransform();
-         }
-      }
-   }
+   mBaseXform = rootMat;
    toAssimpMat(mBaseXform, Point3F::One, mScene->mRootNode->mTransformation);
    
 
@@ -3941,7 +3927,7 @@ void ColladaUtils::toAssimpMat(const MatrixF& inMat, const Point3F& scale, aiMat
    outMat.d4 = inMat(3, 3);
 }
 
-bool ColladaUtils::exportMeshes(const Torque::Path& inPath, OptimizedPolyList& polyList, const String& format, const String& meshName)
+bool ColladaUtils::exportMeshes(const Torque::Path& inPath, OptimizedPolyList& polyList, const String& format, MatrixF& rootMat, const String& meshName)
 {
    if (polyList.mPolyList.empty() || polyList.mVertexList.empty()) return false;
 
@@ -3965,11 +3951,10 @@ bool ColladaUtils::exportMeshes(const Torque::Path& inPath, OptimizedPolyList& p
       exportData.materials.push_back(polyList.mMaterialList[i]);
       exportData.detailLevels[0].materialRefList.insert(i, i);
    }
-
-   return exportMeshes(inPath, exportData, format);
+   return exportMeshes(inPath, exportData, format, rootMat);
 }
 
-bool ColladaUtils::exportMeshes(const Torque::Path& inPath, const ExportData& exportData, const String& format)
+bool ColladaUtils::exportMeshes(const Torque::Path& inPath, const ExportData& exportData, const String& format, MatrixF& rootMat)
 {
    if (exportData.meshData.empty())
    {
@@ -3979,7 +3964,7 @@ bool ColladaUtils::exportMeshes(const Torque::Path& inPath, const ExportData& ex
 
    ExportWorkspace work(exportData, inPath);
 
-   if (!work.gatherScene())
+   if (!work.gatherScene(rootMat))
    {
       ExportErr err = work.getExportError();
       Con::errorf("[Assimp Export] Failed during GATHER stage. Object Index: %d, LOD Size: %d",

@@ -181,6 +181,7 @@ bool BtWorld::castRay( const Point3F &startPnt, const Point3F &endPnt, RayInfo *
 
       ri->distance = ( endPnt - startPnt ).len() * result.m_closestHitFraction;
       ri->normal = btCast<Point3F>( result.m_hitNormalWorld );
+      ri->normal.normalizeSafe();
       ri->point = btCast<Point3F>( result.m_hitPointWorld );
       ri->t = result.m_closestHitFraction;
    }

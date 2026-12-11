@@ -162,6 +162,7 @@ mark_as_advanced(ASSIMP_PACKAGE_VERSION)
 mark_as_advanced(ASSIMP_RUNTIME_OUTPUT_DIRECTORY)
 add_subdirectory(assimp ${TORQUE_LIB_TARG_DIRECTORY}/assimp EXCLUDE_FROM_ALL)
 target_compile_definitions(assimp PUBLIC ASSIMP_BUILD_NO_OWN_ZLIB)
+target_compile_definitions(assimp PRIVATE rapidjson=assimp_rapidjson)
 
 if (TORQUE_CPU_ARM32 OR TORQUE_CPU_ARM64)
     if(NOT APPLE)

@@ -785,6 +785,8 @@ function DatablockEditorPlugin::createDatablockFinish( %this, %name, %copySource
          
       %res = eval( %eval );
       
+      %name.setFilename( $DATABLOCK_EDITOR_DEFAULT_FILENAME );
+      
       %action.db = %name.getId();
       %action.dbName = %name;
       %action.fname = $DATABLOCK_EDITOR_DEFAULT_FILENAME;

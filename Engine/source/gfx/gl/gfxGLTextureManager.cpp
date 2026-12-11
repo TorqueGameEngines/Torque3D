@@ -29,6 +29,8 @@
 
 #include <squish.h>
 
+GFX_DeclareTextureProfile(PostFxTarget1DProfile);
+
 //-----------------------------------------------------------------------------
 // Constructor
 //-----------------------------------------------------------------------------
@@ -114,7 +116,8 @@ void GFXGLTextureManager::innerCreateTexture( GFXGLTextureObject *retTex,
    else
    {
       const bool is3D = (depth > 1);
-      const bool is1D = (height == 1 && width > 1);
+      const bool is1D = (height == 1 && width > 1) &&
+         (!profile->testFlag(GFXTextureProfile::RenderTarget) || *profile == PostFxTarget1DProfile);
 
       if (is3D)
          binding = GL_TEXTURE_3D;

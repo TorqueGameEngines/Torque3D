@@ -569,6 +569,15 @@ U32 ShapeAsset::getAnimationCount()
 
    return mShape->sequences.size();
 }
+
+Box3F ShapeAsset::getBounds()
+{
+   if (!mShape)
+      return Box3F::Zero;
+
+   return mShape->mBounds;
+}
+
 //------------------------------------------------------------------------------
 
 void ShapeAsset::copyTo(SimObject* object)
@@ -763,6 +772,13 @@ DefineEngineMethod(ShapeAsset, getShapeConstructorFilePath, const char*, (), ,
 DefineEngineMethod(ShapeAsset, getStatusString, String, (), , "get status string")\
 {
    return ShapeAsset::getAssetErrstrn(object->getStatus());
+}
+
+DefineEngineMethod(ShapeAsset, getBounds, Box3F, (),,
+   "Gets the bounding box of the shape for this asset.\n"
+   "@return Box3F bounds.\n")
+{
+   return object->getBounds();
 }
 
 DefineEngineFunction(loadShapeAssetFallback, S32, (), ,

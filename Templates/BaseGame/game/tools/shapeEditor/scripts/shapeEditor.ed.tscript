@@ -52,7 +52,7 @@ function strcapitalise( %str )
    return strupr( getSubStr( %str,0,1 ) ) @ getSubStr( %str,1,%len-1 );
 }
 
-function ShapeEditor::getObjectShapeFile( %this, %obj )
+function ShapeEditor::getObjectShapeAsset( %this, %obj )
 {
    // Get the path to the shape file used by the given object (not perfect, but
    // works for the vast majority of object types)
@@ -295,24 +295,25 @@ function ShapeEditor::saveConstructor( %this, %constructor )
 }
 
 // Handle a selection in the shape selector list
-function ShapeEdSelectWindow::onSelect( %this, %path )
+function ShapeEdSelectWindow::onSelect( %this, %asset )
 {
    // Prompt user to save the old shape if it is dirty
    if ( ShapeEditor.isDirty() )
    {
-      %cmdY = "showImportDialog( \"" @ %path @ "\", \"ShapeEditor.selectShape( \"" @ %path @ "\", true)\" );";
-      %cmdN = "showImportDialog( \"" @ %path @ "\", \"ShapeEditor.selectShape( \"" @ %path @ "\", false)\" );";
+      %cmdY = "\"ShapeEditor.selectShape( " @ %asset @ ", true)\" );";
+      %cmdN = "\"ShapeEditor.selectShape( " @ %asset @ ", false)\" );";
       toolsMessageBoxYesNoCancel( "Shape Modified", "Would you like to save your changes?", %cmdY, %cmdN,"" );
    }
    else
    {
-      %cmd = "ShapeEditor.selectShape( \"" @ %path @ "\", false );";
-      showImportDialog( %path, %cmd );
+      ShapeEditor.selectShape( %asset, false );
    }
 }
 
 function ShapeEditor::selectShape( %this, %shapeAsset, %saveOld )
 {
+   %assetId = isObject( %shapeAsset ) ? %shapeAsset.getAssetId() : %shapeAsset;
+   
    ShapeEdShapeView.setModel( "" );
 
    if ( %saveOld )
@@ -331,9 +332,9 @@ function ShapeEditor::selectShape( %this, %shapeAsset, %saveOld )
    }
 
    // Initialise the shape preview window
-   if ( !ShapeEdShapeView.setShapeAsset( %shapeAsset.getAssetId() ) )
+   if ( !ShapeEdShapeView.setShapeAsset( %assetId ) )
    {
-      toolsMessageBoxOK( "Error", "Failed to load '" @ %shapeAsset.getAssetId() @ "'. Check the console for error messages." );
+      toolsMessageBoxOK( "Error", "Failed to load '" @ %assetId @ "'. Check the console for error messages." );
       return;
    }
    ShapeEdShapeView.fitToShape();
@@ -371,9 +372,9 @@ function ShapeEditor::selectShape( %this, %shapeAsset, %saveOld )
 // Handle a selection in the MissionGroup shape selector
 function ShapeEdShapeTreeView::onSelect( %this, %obj )
 {
-   %path = ShapeEditor.getObjectShapeFile( %obj );
-   if ( %path !$= "" )
-      ShapeEdSelectWindow.onSelect( %path );
+   %assetId = ShapeEditor.getObjectShapeAsset( %obj );
+   if ( %assetId !$= "" )
+      ShapeEdSelectWindow.onSelect( %assetId );
 
    // Set the object type (for required nodes and sequences display)
    %objClass = %obj.getClassName();

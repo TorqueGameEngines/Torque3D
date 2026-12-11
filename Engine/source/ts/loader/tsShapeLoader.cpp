@@ -1337,13 +1337,7 @@ String TSShapeLoader::getFormatFilters()
 
 bool TSShapeLoader::isSupportedFormat(String extension)
 {
-   String extLower = String::ToLower(extension);
-   for (U32 n = 0; n < smFormats.size(); ++n)
-   {
-      if (smFormats[n].mExtension.equal(extLower))
-         return true;
-   }
-   return false;
+   return extension.equal("dts", String::NoCase) || TSShape::sFindShapeRegInfo(extension) != NULL;
 }
 
 DefineEngineFunction( getFormatExtensions, const char*, ( ),, 

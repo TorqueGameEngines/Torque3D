@@ -1174,6 +1174,7 @@ void ConvexShape::cullEmptyPlanes( Vector< U32 > *removedPlanes )
    {
       mPlanes.erase( (*removedPlanes)[i] );
       mSurfaces.erase( (*removedPlanes)[i] );      
+      mSurfaceUVs.erase( (*removedPlanes)[i] );
    }
 
    delete [] used;
@@ -1329,7 +1330,7 @@ void ConvexShape::_updateGeometry( bool updateCollision )
    }
    else if (mSurfaceUVs.size() < mSurfaces.size())
    {
-      for (U32 x = mSurfaceUVs.size(); x <= mSurfaces.size(); x++)
+      for (U32 x = mSurfaceUVs.size(); x < mSurfaces.size(); x++)
       {
          mSurfaceUVs.increment();
          mSurfaceUVs[x].offset = Point2F(0, 0);

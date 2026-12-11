@@ -148,7 +148,7 @@ void AssetImportConfig::initPersistFields()
    addGroup("Meshes");
       addField("ImportMesh", TypeBool, Offset(ImportMesh, AssetImportConfig), "Indicates if this config supports importing meshes");
       addField("AlwaysAddShapeSuffix", TypeBool, Offset(AlwaysAddShapeSuffix, AssetImportConfig), "When importing a shape, this indicates if it should automatically add a standard suffix onto the name");
-      addField("AddedShapeSuffix", TypeString, Offset(AddedShapeSuffix, AssetImportConfig), " If AlwaysAddShapeSuffix is on, this is the suffix to be added");
+      addField("AddedShapeSuffix", TypeRealString, Offset(AddedShapeSuffix, AssetImportConfig), " If AlwaysAddShapeSuffix is on, this is the suffix to be added");
       addField("UseManualShapeConfigRules", TypeBool, Offset(UseManualShapeConfigRules, AssetImportConfig), "Indicates if this config should override the per-format sis files with the config's specific settings");
       addField("DoUpAxisOverride", TypeBool, Offset(DoUpAxisOverride, AssetImportConfig), "Indicates if the up axis in the model file should be overridden");
       addField("UpAxisOverride", TypeRealString, Offset(UpAxisOverride, AssetImportConfig), "If overriding, what axis should be used as up. Options are X_AXIS, Y_AXIS, Z_AXIS");
@@ -180,7 +180,7 @@ void AssetImportConfig::initPersistFields()
    addGroup("Materials");
       addField("ImportMaterials", TypeBool, Offset(ImportMaterials, AssetImportConfig), "Does this config allow for importing of materials");
       addField("AlwaysAddMaterialSuffix", TypeBool, Offset(AlwaysAddMaterialSuffix, AssetImportConfig), "When importing a material, this indicates if it should automatically add a standard suffix onto the name");
-      addField("AddedMaterialSuffix", TypeString, Offset(AddedMaterialSuffix, AssetImportConfig), " If AlwaysAddMaterialSuffix is on, this is the suffix to be added");
+      addField("AddedMaterialSuffix", TypeRealString, Offset(AddedMaterialSuffix, AssetImportConfig), " If AlwaysAddMaterialSuffix is on, this is the suffix to be added");
       addField("CreateORMConfig", TypeBool, Offset(PreventImportWithErrors, AssetImportConfig), "When importing a material, should it automatically attempt to merge Roughness, AO and Metalness maps into a single, composited PBR Configuration map");
       addField("UseDiffuseSuffixOnOriginImage", TypeBool, Offset(UseDiffuseSuffixOnOriginImage, AssetImportConfig), "When generating a material off of an importing image, should the importer force appending a diffusemap suffix onto the end to avoid potential naming confusion.\n e.g. MyCoolStuff.png is imported, generating MyCoolStuff material asset and MyCoolStuff_Diffuse image asset");
       addField("UseExistingMaterials", TypeBool, Offset(UseExistingMaterials, AssetImportConfig), "Should the importer try and use existing material assets in the game directory if at all possible. (Not currently utilized)");
@@ -210,7 +210,7 @@ void AssetImportConfig::initPersistFields()
    addGroup("Images");
       addField("importImages", TypeBool, Offset(importImages, AssetImportConfig), "Does this configuration support importing images.");
       addField("AlwaysAddImageSuffix", TypeBool, Offset(AlwaysAddImageSuffix, AssetImportConfig), "When importing an image, this indicates if it should automatically add a standard suffix onto the name");
-      addField("AddedImageSuffix", TypeString, Offset(AddedImageSuffix, AssetImportConfig), " If AlwaysAddImageSuffix is on, this is the suffix to be added");
+      addField("AddedImageSuffix", TypeRealString, Offset(AddedImageSuffix, AssetImportConfig), " If AlwaysAddImageSuffix is on, this is the suffix to be added");
       addField("ImageType", TypeRealString, Offset(ImageType, AssetImportConfig), "What is the default ImageType images are imported as. Options are: N/A, Diffuse, Normal, Metalness, Roughness, AO, ORMConfig, GUI, Cubemap");
       addField("DiffuseTypeSuffixes", TypeRealString, Offset(DiffuseTypeSuffixes, AssetImportConfig), "What type of suffixes are scanned to detect if an importing image is a diffuse map. \n e.g. _Albedo or _Color");
       addField("NormalTypeSuffixes", TypeRealString, Offset(NormalTypeSuffixes, AssetImportConfig), "What type of suffixes are scanned to detect if an importing image is a normal map. \n e.g. _Normal or _Norm");
@@ -321,7 +321,7 @@ void AssetImportConfig::loadImportConfig(Settings* configSettings, String config
    RoughnessTypeSuffixes = configSettings->value(String(configName + "/Images/RoughnessTypeSuffixes").c_str());
    SmoothnessTypeSuffixes = configSettings->value(String(configName + "/Images/SmoothnessTypeSuffixes").c_str());
    AOTypeSuffixes = configSettings->value(String(configName + "/Images/AOTypeSuffixes").c_str());
-   PBRTypeSuffixes = configSettings->value(String(configName + "/Images/PBRTypeSuffixes").c_str());
+   PBRTypeSuffixes = configSettings->value(String(configName + "/Images/CompositeTypeSuffixes").c_str());
    TextureFilteringMode = configSettings->value(String(configName + "/Images/TextureFilteringMode").c_str());
    UseMips = dAtob(configSettings->value(String(configName + "/Images/UseMips").c_str()));
    IsHDR = dAtob(configSettings->value(String(configName + "/Images/IsHDR").c_str()));
@@ -1529,10 +1529,11 @@ void AssetImportConfig::loadSISFile(Torque::Path filePath)
 void AssetImporter::processImportAssets(AssetImportObject* assetItem)
 {
    Vector<AssetImportObject*> itemList = importingAssets;
+
    if (assetItem != NULL)
       itemList = assetItem->childAssetItems;
-
-   assetHeirarchyChanged = false;
+   else
+      assetHeirarchyChanged = false;
 
    for (U32 i = 0; i < itemList.size(); i++)
    {
@@ -1583,7 +1584,7 @@ void AssetImporter::processImportAssets(AssetImportObject* assetItem)
 
    //If our hierarchy changed, it's because we did so during processing
    //so we'll loop back through again until everything has been processed
-   if (assetHeirarchyChanged)
+   if (assetItem == NULL && assetHeirarchyChanged)
       processImportAssets();
 }
 
@@ -1757,6 +1758,7 @@ void AssetImporter::processMaterialAsset(AssetImportObject* assetItem)
       if (existingMatAsset != StringTable->EmptyString() && existingMatAsset != StringTable->insert("Core_Rendering:NoMaterial"))
       {
          assetItem->importStatus = AssetImportObject::UseForDependencies;
+         assetItem->existingAssetId = existingMatAsset;
          dSprintf(importLogBuffer, sizeof(importLogBuffer), "Material %s has been skipped because we already found an asset Id that uses that material definition. The found assetId is: %s", assetItem->assetName.c_str(), existingMatAsset);
          activityLog.push_back(importLogBuffer);
          return;
@@ -2871,6 +2873,30 @@ Torque::Path AssetImporter::importImageAsset(AssetImportObject* assetItem)
       return "";
    }
 
+   if (!isReimport)
+   {
+      char qualifiedFromFile[2048];
+      char qualifiedToFile[2048];
+      String targetFile = targetPath + "/" + imageFileName;
+
+#ifndef TORQUE_SECURE_VFS
+      Platform::makeFullPathName(originalPath.c_str(), qualifiedFromFile, sizeof(qualifiedFromFile));
+      Platform::makeFullPathName(targetFile.c_str(), qualifiedToFile, sizeof(qualifiedToFile));
+#else
+      dStrcpy(qualifiedFromFile, originalPath.c_str(), sizeof(qualifiedFromFile));
+      dStrcpy(qualifiedToFile, targetFile.c_str(), sizeof(qualifiedToFile));
+#endif
+
+      bool isInPlace = !String::compare(qualifiedFromFile, qualifiedToFile);
+
+      if (!isInPlace && !Torque::FS::CopyFile(qualifiedFromFile, qualifiedToFile, true))
+      {
+         dSprintf(importLogBuffer, sizeof(importLogBuffer), "Error! Unable to copy file %s", qualifiedFromFile);
+         activityLog.push_back(importLogBuffer);
+         return "";
+      }
+   }
+
    return tamlPath;
 }
 
@@ -2917,7 +2943,10 @@ Torque::Path AssetImporter::importMaterialAsset(AssetImportObject* assetItem)
       dSprintf(dependencyFieldName, 64, "imageMap%i", dependencySlotId);
 
       char dependencyFieldDef[512];
-      dSprintf(dependencyFieldDef, 512, "%s=%s:%s", ASSET_ID_SIGNATURE, targetModuleId.c_str(), childItem->assetName.c_str());
+      if (childItem->existingAssetId.isNotEmpty())
+         dSprintf(dependencyFieldDef, 512, "%s=%s", ASSET_ID_SIGNATURE, childItem->existingAssetId.c_str());
+      else
+         dSprintf(dependencyFieldDef, 512, "%s=%s:%s", ASSET_ID_SIGNATURE, targetModuleId.c_str(), childItem->assetName.c_str());
 
       newAsset->setDataField(StringTable->insert(dependencyFieldName), NULL, dependencyFieldDef);
 

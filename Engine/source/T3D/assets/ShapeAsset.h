@@ -146,6 +146,8 @@ public:
    StringTableEntry getAnimation(const S32& index);
    U32 getAnimationCount();
 
+   Box3F getBounds();
+
 #ifdef TORQUE_TOOLS
    const char* generateCachedPreviewImage(S32 resolution, String overrideMaterial = "");
 #endif

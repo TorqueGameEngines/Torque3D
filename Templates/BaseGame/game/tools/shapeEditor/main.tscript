@@ -253,10 +253,10 @@ function ShapeEditorPlugin::onActivated(%this)
    for (%i = 0; %i < %count; %i++)
    {
       %obj = EWorldEditor.getSelectedObject(%i);
-      %shapeFile = ShapeEditor.getObjectShapeFile(%obj);
-      if (%shapeFile !$= "" && isFile(%shapeFile))
+      %shapeAsset = ShapeEditor.getObjectShapeAsset(%obj);
+      if (%shapeAsset !$= "" && isFile(%shapeAsset))
       {
-         if (!isObject(ShapeEditor.shape) || (ShapeEditor.shape.baseShape !$= %shapeFile))
+         if (!isObject(ShapeEditor.shape) || (ShapeEditor.shape.baseShape !$= %shapeAsset))
          {
             // Call the 'onSelect' method directly if the object is not in the
             // MissionGroup tree (such as a Player or Projectile object).
@@ -270,9 +270,9 @@ function ShapeEditorPlugin::onActivated(%this)
          }
          break;
       }
-      else if(%shapeFile !$= "")
+      else if(%shapeAsset !$= "")
       {
-         %this.openShapeAssetId(%shapeFile);
+         %this.openShapeAssetId(%shapeAsset);
       }
    }
    

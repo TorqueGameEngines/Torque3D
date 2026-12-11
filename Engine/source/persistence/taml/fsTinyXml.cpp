@@ -292,6 +292,16 @@ void PrettyXMLPrinter::PrintString(const char* p, bool restricted)
       const bool* flag = restricted ? mRestrictedEntityFlag : mEntityFlag;
       while (*q) {
          TIXMLASSERT(p <= q);
+         // A raw CR is read back as LF (LoadFile normalizes line endings), so write it as a character reference.
+         if (*q == CR) 
+         {
+            if (p < q)
+               mInnerPrinter.Write(p, q - p);
+
+            mInnerPrinter.Write("&#13;");
+            p = q + 1;
+         }
+
          // Remember, char is sometimes signed. (How many times has that bitten me?)
          if (*q > 0 && *q < ENTITY_RANGE) {
             // Check for entities. If one is found, flush

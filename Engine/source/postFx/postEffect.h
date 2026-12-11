@@ -70,7 +70,7 @@ class ConditionerFeature;
 
 ///
 GFX_DeclareTextureProfile( PostFxTargetProfile );
-
+GFX_DeclareTextureProfile( PostFxTarget1DProfile );
 
 
 

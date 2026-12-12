@@ -213,24 +213,28 @@ function AssetBrowser::callAssetTypeFunc(%this, %type, %function, %param0, %para
       }
    }
    
+   //Go through and find how many 'valid' parameters we've passed in and stash the count
+   //This accounts for blank parameters as long as there's an actual value at some point, so
+   // ("", "", "", "Cat") is still 4
+   %lastParam = -1;
    for(%i=%paramOffset; %i < 5; %i++)
    {
+      if(getVariable("$paramCache" @ %i) !$= "")
+         %lastParam = %i;
+   }
+   
+   %needComma = getSubStr(%command, strlen(%command) - 1, 1) !$= "(";
+   for(%i=%paramOffset; %i <= %lastParam; %i++)
+   {
       %paramVar = getVariable("$paramCache" @ %i);
-      if(%paramVar !$= "")
-      {
-         if(%paramOffset != 0 && %i==%paramOffset && %isStaticCall)
-            %command = %command @ ",";
-            
-         if(getWordCount(%paramVar) > 1 || strPos(%paramVar, "/") != 0 || stePos(%paramVar, "\\") != 0)
-            %command = %command @ "\"" @ %paramVar @ "\"";
-         else
-            %command = %command @ %paramVar;
-      }
-      %nextParamVar = getVariable("$paramCache" @ %i+1);
-      if(%nextParamVar !$= "")
-      {
+      if(%needComma)
          %command = %command @ ",";
-      }
+      %needComma = true;
+      
+      if(%paramVar $= "" || getWordCount(%paramVar) > 1 || strPos(%paramVar, "/") != 0 || stePos(%paramVar, "\\") != 0)
+         %command = %command @ "\"" @ %paramVar @ "\"";
+      else
+         %command = %command @ %paramVar;
    }
    
    %command = %command @ ");";
@@ -544,17 +548,22 @@ function AssetBrowser::selectAsset( %this, %asset )
 {
    if(%this.selectCallback !$= "")
    {
+      //Stash it
+      %callback = %this.selectCallback;
+      %this.selectCallback = "";
+      %this.selectMode = 0;
+      
       // The callback function should be ready to intake the returned material
       //eval("materialEd_previewMaterial." @ %propertyField @ " = " @ %value @ ";");
       if( %this.returnType $= "name" )
       {
          // TODO!
          %name = "";
-         eval( "" @ %this.selectCallback @ "(" @ %name  @ ");");
+         eval( "" @ %callback @ "(" @ %name  @ ");");
       }
       else
       {
-         %command = "" @ %this.selectCallback @ "(\"" @ %asset  @ "\");";
+         %command = "" @ %callback @ "(\"" @ %asset  @ "\");";
          eval(%command);
       }
    }
@@ -627,6 +636,14 @@ function AssetBrowser::hideDialog( %this )
    Canvas.popDialog(ImportAssetWindow);
    
    Canvas.popDialog(%this);
+}
+
+function AssetBrowser::hideAfterEdit( %this )
+{
+   if(EditorSettings.value("AssetManagement/Assets/closeBrowserOnEditAction", false))
+   {
+      %this.hideDialog();
+   }
 }
 
 function AssetBrowser::toggleDialog( %this )
@@ -830,8 +847,12 @@ function AssetPreviewButton::onDoubleClick(%this)
 
 function assetBrowserPreviewSlider::onMouseDragged(%this)
 {
-   EditorSettings.setValue("Assets/Browser/previewTileSize", %this.getValue());
-   AssetBrowser.refresh(false);  
+   %value = %this.getValue();
+   if (%value $= EditorSettings.value("Assets/Browser/previewTileSize"))
+      return;
+
+   EditorSettings.setValue("Assets/Browser/previewTileSize", %value);
+   AssetBrowser.rebuildAssetArray();
 }
 
 function AssetBrowser::loadDirectories( %this )
@@ -1435,6 +1456,7 @@ function ESettingsWindow::getAssetEditingSettings(%this)
    SettingsInspector.addSettingsField("AssetManagement/Assets/promptOnRename", "Prompt on Rename", "bool", "");
    SettingsInspector.addSettingsField("Assets/Browser/doubleClickAction", "Double Click Action", "list", "Dictates what sort of action double clicking on an asset in the Browser will invoke", "Edit Asset,Spawn Asset");
    SettingsInspector.addSettingsField("AssetManagement/Assets/closeBrowserOnDragAction", "Close Browser on Drag Action", "bool", "If on, the Asset Browser will automatically close after dragging an asset from it to the editor interface.");
+   SettingsInspector.addSettingsField("AssetManagement/Assets/closeBrowserOnEditAction", "Close Browser on Edit Action", "bool", "If on, the Asset Browser will automatically close after opening an asset from it into its editor.");
    SettingsInspector.endGroup();
 }
 //
@@ -1591,6 +1613,8 @@ function AssetBrowser::doRebuildAssetArray(%this)
       return;
    
    %breadcrumbPath = AssetBrowser.dirHandler.currentAddress;
+
+   %scrollPos = AssetListPanel.getScrollPosition();
    
    // we have to empty out the list; so when we create new guicontrols, these dont linger
    AssetBrowser-->assetList.deleteAllObjects();
@@ -1763,51 +1787,59 @@ function AssetBrowser::doRebuildAssetArray(%this)
                   }
                }
             }
-            else if(%typeGroup $= "Object")
+         }
+      }
+      
+      //Add objects like datablocks, game modes, etc now
+      for(%t=0; %t < ABAssetTypesList.count(); %t++)
+      {
+         if(ABAssetTypesList.getKey(%t) !$= "Object")
+            continue;
+         
+         %typeEntryName = getField(ABAssetTypesList.getValue(%t), 0);
+         %filterDataList = getField(ABAssetTypesList.getValue(%t), 2);
+         %classNameCount = getTokenCount(%filterDataList, ";");
+         %classNameCount = getTokenCount(%filterDataList, ";");
+            
+         //now we iterate over the root group to find any and all objects that match to class
+         for(%rgo = 0; %rgo < RootGroup.getCount(); %rgo++)
+         {
+            %rootGroupObj = RootGroup.getObject(%rgo);
+            %rootGroupObjPath = filePath(%rootGroupObj.getFileName());
+            if(%rootGroupObjPath !$= %this.dirHandler.currentAddress)
+               continue;
+            
+            for(%c=0; %c < %classNameCount; %c++)
             {
-               %classNameCount = getTokenCount(%filterDataList, ";");
-               
-               //now we iterate over the root group to find any and all objects that match to class
-               for(%rgo = 0; %rgo < RootGroup.getCount(); %rgo++)
-               {
-                  %rootGroupObj = RootGroup.getObject(%rgo);
-                  %rootGroupObjPath = filePath(%rootGroupObj.getFileName());
-                  if(%rootGroupObjPath !$= %this.dirHandler.currentAddress)
-                     continue;
-                  
-                  for(%c=0; %c < %classNameCount; %c++)
-                  {
-                     %className = getToken(%filterDataList, ";", %c);
+               %className = getToken(%filterDataList, ";", %c);
 
-                     if(%rootGroupObj.isMemberOfClass(%className))
-                     {
-                        if(matchesSearch(%className, %typeEntryName))
-                           $AssetBrowser::AssetArray.add( %rootGroupObj, %typeEntryName TAB %className );
-                     }
-                  }
-               }
-               
-               //check the datablocks group for certainty as well`
-               for(%rgo = 0; %rgo < DatablockGroup.getCount(); %rgo++)
+               if(%rootGroupObj.isMemberOfClass(%className))
                {
-                  %dbGroupObject = DatablockGroup.getObject(%rgo);
-                  %dbGroupObjPath = filePath(%dbGroupObject.getFileName());
-                  if(%dbGroupObjPath !$= %this.dirHandler.currentAddress)
-                     continue;
-                  
-                  for(%c=0; %c < %classNameCount; %c++)
-                  {
-                     %className = getToken(%filterDataList, ";", %c);
-
-                     if(%dbGroupObject.isMemberOfClass(%className))
-                     {
-                        if(matchesSearch(%className, %typeEntryName))
-                           $AssetBrowser::AssetArray.add( %dbGroupObject, %typeEntryName TAB %className );
-                     }
-                  }
+                  if(matchesSearch(%className, %typeEntryName))
+                     $AssetBrowser::AssetArray.add( %rootGroupObj, %typeEntryName TAB %className );
                }
             }
          }
+         
+         //check the datablocks group for certainty as well`
+         for(%rgo = 0; %rgo < DatablockGroup.getCount(); %rgo++)
+         {
+            %dbGroupObject = DatablockGroup.getObject(%rgo);
+            %dbGroupObjPath = filePath(%dbGroupObject.getFileName());
+            if(%dbGroupObjPath !$= %this.dirHandler.currentAddress)
+               continue;
+            
+            for(%c=0; %c < %classNameCount; %c++)
+            {
+               %className = getToken(%filterDataList, ";", %c);
+
+               if(%dbGroupObject.isMemberOfClass(%className))
+               {
+                  if(matchesSearch(%className, %typeEntryName))
+                     $AssetBrowser::AssetArray.add( %dbGroupObject, %typeEntryName TAB %className );
+               }
+            }
+         }  
       }
    }
 	else  //If we've selected into the Creator section, we have special handling for that
@@ -1890,6 +1922,8 @@ function AssetBrowser::doRebuildAssetArray(%this)
    
    if(%activeTypeFilterList !$= "")
       AssetBrowser_FooterText.text = AssetBrowser_FooterText.text @ " | Active Type Filters: " @ %activeTypeFilterList;
+      
+   AssetListPanel.schedule(1, "setScrollPosition", getWord(%scrollPos, 0), getWord(%scrollPos, 1));
       
    %this.previewArrayDirty = false;
 }
@@ -2585,11 +2619,11 @@ function AssetBrowserFilterTree::onControlDropped( %this, %payload, %position )
       {
          if(getModuleFromAddress(%path) !$= getModuleFromAddress(AssetBrowser.dirHandler.CurrentAddress))
          {
-            AssetBrowser.callAssetTypeFunc(%this.assetType, "onMoveModule", %this.moduleName, %this.assetName, %path);
+            AssetBrowser.callAssetTypeFunc(%assetType, "onMoveModule", %moduleName, %assetName, %path);
          }
          else
          {
-            AssetBrowser.callAssetTypeFunc(%this.assetType, "onMovePath", %this.moduleName, %this.assetName, %path);
+            AssetBrowser.callAssetTypeFunc(%assetType, "onMovePath", %moduleName, %assetName, %path);
          }
    
          //we're trying to move the asset to a different module!

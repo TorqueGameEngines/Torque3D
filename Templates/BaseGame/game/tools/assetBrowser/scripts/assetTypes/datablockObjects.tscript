@@ -4,7 +4,7 @@ function DatablockObjectType::onEdit(%this, %className)
 {
    if(EditorSettings.value("Assets/Browser/doubleClickAction", "Edit Asset") $= "Edit Asset")
    {
-      $CurrentAssetBrowser.hideDialog();
+      $CurrentAssetBrowser.hideDialogAfterEdit();
    
       DatablockEditorPlugin.openDatablock(%this);
    }
@@ -25,8 +25,8 @@ function DatablockObjectType::buildBrowserElement(%this, %className, %previewDat
    %dataClass = %this.getClassName();
    %dataClass = strreplace(%dataClass, "Data", "");
    
-   %previewImage = "tools/classIcons/" @ %dataClass @ ".png";
-   if(isFile(%previewImage))
+   %previewImage = "ToolsModule:" @ %dataClass @ "_image";
+   if(AssetDatabase.isDeclaredAsset(%previewImage))
    {
       %previewData.previewImage = %previewImage;
    }

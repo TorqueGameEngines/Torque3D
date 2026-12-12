@@ -114,8 +114,8 @@ function GameModeType::buildBrowserElement(%this, %className, %previewData)
    %dataClass = %this.getClassName();
    %dataClass = strreplace(%dataClass, "Data", "");
    
-   %previewImage = "tools/classIcons/" @ %dataClass @ ".png";
-   if(isFile(%previewImage))
+   %previewImage = "ToolsModule:" @ %dataClass @ "_image";
+   if(AssetDatabase.isDeclaredAsset(%previewImage))
    {
       %previewData.previewImage = %previewImage;
    }

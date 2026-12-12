@@ -37,7 +37,7 @@ function ShapeAsset::onEdit(%this)
 {
    if(EditorSettings.value("Assets/Browser/doubleClickAction", "Edit Asset") $= "Edit Asset")
    {
-      $CurrentAssetBrowser.hideDialog();
+      $CurrentAssetBrowser.hideDialogAfterEdit();
       EditorGui.setEditor( ShapeEditorPlugin );
       ShapeEditorPlugin.openShapeAsset(%this); 
    }

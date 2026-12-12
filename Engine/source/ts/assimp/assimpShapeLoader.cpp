@@ -336,6 +336,7 @@ void AssimpShapeLoader::enumerateScene()
       aiNode* boundsAiNode = new aiNode("bounds");
       boundsAiNode->mTransformation = aiMatrix4x4(); // identity
       AssimpAppNode* appBoundsNode = new AssimpAppNode(mScene, boundsAiNode, nullptr);
+      appBoundsNode->setGenerated();
       if (!processNode(appBoundsNode))
       {
          Con::errorf("[ASSIMP] Failed to add synthetic bounds node.");
@@ -442,6 +443,22 @@ void AssimpShapeLoader::getRootAxisTransform()
    case 1: canonicalAxis = UPAXISTYPE_Y_UP; break;
    case 2: canonicalAxis = UPAXISTYPE_Z_UP; break;
    default: canonicalAxis = UPAXISTYPE_Y_UP; break;
+   }
+
+   // An upAxis override (or bad metadata) can name the same axis as the file's front axis,
+   // which leaves no basis to invert. Use the usual front axis for that up axis instead.
+   if (frontAxis == upAxis)
+   {
+      if (upAxis == 2)
+      {
+         frontAxis = 1; 
+         frontSign = -1;   // Z up: already Torque style
+      }
+      else
+      {
+         frontAxis = 2; 
+         frontSign = 1;    // X or Y up: front along Z
+      }
    }
 
    ColladaUtils::getOptions().upAxis = canonicalAxis;

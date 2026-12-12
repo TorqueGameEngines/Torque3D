@@ -778,7 +778,10 @@ DefineEngineMethod(ShapeAsset, getBounds, Box3F, (),,
    "Gets the bounding box of the shape for this asset.\n"
    "@return Box3F bounds.\n")
 {
-   return object->getBounds();
+   if (object->load() == AssetBase::AssetErrCode::Ok)
+      return object->getBounds();
+
+   return Box3F::Zero;
 }
 
 DefineEngineFunction(loadShapeAssetFallback, S32, (), ,

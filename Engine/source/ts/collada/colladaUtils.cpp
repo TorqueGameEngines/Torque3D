@@ -3201,6 +3201,7 @@ void BakeJob::execute()
          if (node.normalIdx >= 0)
          {
             Point3F normal = mSrcList->mNormals[node.normalIdx];
+            mInvBaseXform.mulV(normal);
             normal.normalize();
 
             mTargetMesh->mNormals[localTargetIdx] = aiVector3D(normal.x, normal.y, normal.z);
@@ -3257,8 +3258,8 @@ bool ColladaUtils::ExportWorkspace::gatherScene(MatrixF& rootMat)
       return false;
 
    mBaseXform = rootMat;
-   toAssimpMat(mBaseXform, Point3F::One, mScene->mRootNode->mTransformation);
-   
+   //toAssimpMat(mBaseXform, Point3F::One, mScene->mRootNode->mTransformation);
+   mScene->mRootNode->mTransformation = aiMatrix4x4();
 
    mMatMap.clear();
    mMatMap.insert(-1, -1);
@@ -3460,8 +3461,6 @@ bool ColladaUtils::ExportWorkspace::buildSceneGraph()
 
    U32 flatNodeIdx = 0;
 
-   MatrixF invBaseXform = mBaseXform;
-   invBaseXform.inverse();
    // here on down is where we reserve the actual ainodes and aimeshes for the scene graph.
    // We don't fill them out yet, just reserve the space and set up the hierarchy.
    // that's what fillmeshes and bakejobs are for, which will be done in parallel.
@@ -3477,7 +3476,7 @@ bool ColladaUtils::ExportWorkspace::buildSceneGraph()
          objectNode->mName = aiString(cachedLodName.c_str());
 
          MatrixF cloneXform;
-         cloneXform.mul(invBaseXform, meshLod.meshTransform);
+         cloneXform.mul(mBaseXform, meshLod.meshTransform);
 
          aiMatrix4x4 xForm;
          toAssimpMat(cloneXform, meshLod.scale, xForm);
@@ -3515,9 +3514,6 @@ bool ColladaUtils::ExportWorkspace::fillMeshes()
 
    ThreadPool* pool = &ThreadPool::GLOBAL();
 
-   MatrixF invBaseXform = mBaseXform;
-   invBaseXform.inverse();
-
    // filter out the meshes that are the original owners of the resources, and only bake those out.
    // The others will be deep cloned from the originals.
    for (U32 shapeIdx = 0; shapeIdx < mCaps.mNodeCount; ++shapeIdx)
@@ -3535,10 +3531,9 @@ bool ColladaUtils::ExportWorkspace::fillMeshes()
          const OptimizedPolyList& activeMeshSrc = mSrcData.detailLevels[lodIdx].mesh;
          U32 lodMeshBase = (shapeIdx * mCaps.mLODCount * mCaps.mMatCount) + (lodIdx * mCaps.mMatCount);
 
-         MatrixF cloneXform = meshLod.meshTransform;
-         cloneXform.mul(invBaseXform);
-         MatrixF localNodeInverseMatrix = cloneXform;
-         localNodeInverseMatrix.fullInverse();
+         MatrixF localNodeInverseMatrix = meshLod.meshTransform;
+         localNodeInverseMatrix.scale(meshLod.scale);
+         localNodeInverseMatrix.inverse();
 
          for (U32 matIdx = 0; matIdx < mCaps.mMatCount; ++matIdx)
          {

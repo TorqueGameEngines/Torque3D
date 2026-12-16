@@ -304,6 +304,22 @@ ShapeBaseData::~ShapeBaseData()
       dFree(remap_buffer);
 }
 
+DebrisData* ShapeBaseData::getDefaultDebrisData()
+{
+   static SimObjectPtr<DebrisData> sDefaultDebrisData;
+   if (sDefaultDebrisData.isNull())
+   {
+      DebrisData* data = new DebrisData;
+      if (!data->registerObject())
+      {
+         delete data;
+         return NULL;
+      }
+      sDefaultDebrisData = data;
+   }
+   return sDefaultDebrisData;
+}
+
 bool ShapeBaseData::preload(bool server, String &errorStr)
 {
    if (!Parent::preload(server, errorStr))
@@ -348,9 +364,6 @@ bool ShapeBaseData::preload(bool server, String &errorStr)
 
       if (debrisShapeAssetRef.notNull())
       {
-         if (!debris)
-            Con::warnf("ShapeBaseData::preload: %s has a debrisShapeAsset but no debris DebrisData. Debris will not spawn", getName());
-
          Resource<TSShape> dShape = debrisShapeAssetRef.assetPtr->getShapeResource();
          if (dShape)
          {
@@ -2004,7 +2017,7 @@ void ShapeBase::blowUp()
    TSShapeInstance *debShape = NULL;
 
    Resource<TSShape> debrisShape;
-   if(!mDataBlock->debris || mDataBlock->debrisShapeAssetRef.isNull() || !(debrisShape = mDataBlock->debrisShapeAssetRef.assetPtr->getShapeResource()) )
+   if(mDataBlock->debrisShapeAssetRef.isNull() || !(debrisShape = mDataBlock->debrisShapeAssetRef.assetPtr->getShapeResource()) )
    {
       return;
    }
@@ -2017,7 +2030,9 @@ void ShapeBase::blowUp()
    Vector< TSPartInstance * > partList;
    TSPartInstance::breakShape( debShape, 0, partList, NULL, NULL, 0 );
 
-   if( mDataBlock->debris )
+   DebrisData* debrisData = mDataBlock->debris ? mDataBlock->debris : ShapeBaseData::getDefaultDebrisData();
+
+   if(debrisData)
    {
       // cycle through partlist and create debris pieces
       for( U32 i=0; i<partList.size(); i++ )
@@ -2028,7 +2043,7 @@ void ShapeBase::blowUp()
          Debris *debris = new Debris;
          debris->setPartInstance( partList[i] );
          debris->init( center, randomDir );
-         debris->onNewDataBlock( mDataBlock->debris, false );
+         debris->onNewDataBlock(debrisData, false );
          debris->setTransform( trans );
 
          if( !debris->registerObject() )

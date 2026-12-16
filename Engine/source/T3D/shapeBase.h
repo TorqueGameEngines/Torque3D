@@ -669,6 +669,9 @@ public:
    void packData(BitStream* stream) override;
    void unpackData(BitStream* stream) override;
    /// @}
+   ///
+
+   static DebrisData* getDefaultDebrisData();
 
    /// @name Callbacks
    /// @{

@@ -635,7 +635,7 @@ function TerrainMaterialDlg::saveDirtyMaterial( %this, %materialAssetId )
    if(AssetDatabase.isDeclaredAsset(%materialAssetId))
    {
       %assetDef = AssetDatabase.acquireAsset(%materialAssetId);
-      %mat = %assetDef.getMaterialDefinition();
+      %mat = %assetDef.getMaterial();
    }
    else
    {

@@ -280,8 +280,13 @@ bool BitStream::writeFlag(bool val)
 
 void BitStream::readBits(S32 bitCount, void *bitPtr)
 {
-   if(!bitCount)
+   if (bitCount <= 0)
+   {
+      if (bitCount < 0)
+         error = true;
       return;
+   }
+
    if(bitCount + bitNum > maxReadBitNum)
    {
       error = true;
@@ -583,6 +588,15 @@ void BitStream::readBits( BitVector *bitvec )
       size = readInt( 7 );
    else
       read( &size );
+
+   //We don't want to try and read more bits than we have available in the stream
+   const S32 remaining = maxReadBitNum - bitNum;
+   if (remaining < 0 || size >(U32)remaining)
+   {
+      error = true;
+      bitvec->setSize(0);
+      return;
+   }
 
    bitvec->setSize( size );
    readBits( size, bitvec->getBits() );

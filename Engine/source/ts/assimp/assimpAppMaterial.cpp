@@ -193,12 +193,12 @@ void AssimpAppMaterial::initMaterial(const Torque::Path& path, Material* mat) co
 
 #ifdef TORQUE_PBR_MATERIALS
    float floatVal;
-   if (AI_SUCCESS == mAIMat->Get("$mat.gltf.pbrMetallicRoughness.roughnessFactor", 0, 0, floatVal))
+   if (AI_SUCCESS == mAIMat->Get(AI_MATKEY_ROUGHNESS_FACTOR, floatVal))
    {  // The shape has pbr material definitions
       String aoName, rmName; // occlusion and roughness/metalness maps
       if (AI_SUCCESS == mAIMat->Get(AI_MATKEY_TEXTURE(aiTextureType_LIGHTMAP, 0), texName))
          aoName = texName.C_Str();
-      if (AI_SUCCESS == mAIMat->Get(AI_MATKEY_TEXTURE(aiTextureType_UNKNOWN, 0), texName))
+      if (AI_SUCCESS == mAIMat->Get(AI_MATKEY_TEXTURE(aiTextureType_GLTF_METALLIC_ROUGHNESS, 0), texName))
          rmName = texName.C_Str();
 
       if (aoName.isNotEmpty() || rmName.isNotEmpty())
@@ -218,7 +218,7 @@ void AssimpAppMaterial::initMaterial(const Torque::Path& path, Material* mat) co
          }
          else
          {
-            mat->setAOMap(cleanTextureName(aoName, cleanFile, path, false), 0); // occlusion
+            mat->setAOMap(cleanTextureName(rmName, cleanFile, path, false), 0); // occlusion
             mat->mAOChan[0] = 0.0f;
          }
       }

@@ -529,15 +529,18 @@ inline Hsb LinearColorF::getHSB()
    hsb.sat = (maxVal > 0.0f) ? (delta / maxVal) * 100.0 : 0.0;
 
    if (delta > 0.0f) {
+      F64 hue; //hold the value so we can wrap it around if needbe
       if (r == maxVal)
-         hsb.hue = 60.0 * mFmod(((g - b) / delta), 6.0);
+         hue = 60.0 * mFmod(((g - b) / delta), 6.0);
       else if (g == maxVal)
-         hsb.hue = 60.0 * (((b - r) / delta) + 2.0);
+         hue = 60.0 * (((b - r) / delta) + 2.0);
       else
-         hsb.hue = 60.0 * (((r - g) / delta) + 4.0);
+         hue = 60.0 * (((r - g) / delta) + 4.0);
 
-      if (hsb.hue < 0.0)
-         hsb.hue += 360.0;
+      if (hue < 0.0)
+         hue += 360.0;
+
+      hsb.hue = hue;
    }
    else {
       hsb.hue = 0.0;
@@ -859,6 +862,10 @@ inline Hsb ColorI::getHSB() const
          H = 60.0 * (((rPercent - gPercent) / delta) + 4.0);
       }
    }
+
+   // Red is the max channel with green < blue. If H is negative, wrap it
+   if (H < 0.0)
+      H += 360.0;
 
    // Prepare the output HSB struct
    Hsb val;

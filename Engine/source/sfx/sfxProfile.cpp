@@ -199,7 +199,7 @@ void SFXProfile::unpackData(BitStream* stream)
 
    char buffer[256];
    stream->readString( buffer );
-   mFilename = buffer;
+   mFilename = StringTable->insert(buffer);
 
    mPreload = stream->readFlag();
 }

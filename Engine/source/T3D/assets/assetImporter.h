@@ -572,6 +572,12 @@ public:
    /// </summary>
    String typeHint;
 
+   //
+   /// <summary>
+   /// If this asset item already exists, what is the existing asset Id. Used to look correct references later in imports
+   /// </summary>
+   String existingAssetId;
+
 public:
    AssetImportObject();
    virtual ~AssetImportObject();

@@ -52,7 +52,8 @@ AssimpAppNode::AssimpAppNode(const aiScene* scene, const aiNode* node, AssimpApp
    mNode(node),
    mInvertMeshes(false),
    mLastTransformTime(TSShapeLoader::DefaultTime - 1),
-   mDefaultTransformValid(false)
+   mDefaultTransformValid(false),
+   mGenerated(false)
 {
    appParent = parentNode;
    // Initialize node and parent names.
@@ -85,8 +86,12 @@ MatrixF AssimpAppNode::getTransform(F32 time)
       mLastTransform.identity();
       mLastTransform.scale(ColladaUtils::getOptions().unit * ColladaUtils::getOptions().formatScaleFactor);
 
-     MatrixF axisFix = ColladaUtils::getOptions().axisCorrectionMat;
-     mLastTransform.mulL(axisFix);
+      //If the loader created the node, it should be already in the correct orientation, so we don't need to apply the axis correction matrix again.
+      if (!mGenerated)
+      {
+         MatrixF axisFix = ColladaUtils::getOptions().axisCorrectionMat;
+         mLastTransform.mulL(axisFix);
+      }
    }
 
    // If this node is animated in the active sequence, fetch the animated transform

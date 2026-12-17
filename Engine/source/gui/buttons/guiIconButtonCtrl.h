@@ -63,6 +63,9 @@ protected:
 
    void renderButton( Point2I &offset, const RectI& updateRect);
 
+   /// Special case where we force linear in the event we're drawing an image smaller than it's resolution to avoid artifacting
+   void drawIconStretch(GFXTextureObject* texture, const RectI& iconRect);
+
    enum 
    {
       stateNormal,

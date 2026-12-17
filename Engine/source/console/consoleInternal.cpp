@@ -798,8 +798,11 @@ bool Namespace::classLinkTo(Namespace *parent)
       return false;
    }
 
-   trashCache();
-   walk->mParent = parent;
+   if (walk->mParent != parent)  // only a changed parent invalidates the lookup cache
+   {
+      trashCache();
+      walk->mParent = parent;
+   }
 
    mRefCountToParent++;
 

@@ -195,7 +195,13 @@ public:
    /// Visit a text node.
    bool Visit(const tinyxml2::XMLText& text) override
    {
-      return mInnerPrinter.Visit(text);
+      if (text.CData())
+         return mInnerPrinter.Visit(text);
+
+      // The stock printer would write a raw CR, so print the text with our own PrintString.
+      mInnerPrinter.PushText("");
+      PrintString(text.Value(), true);
+      return true;
    }
 
    /// Visit a comment node.

@@ -343,7 +343,7 @@ void GuiIconButtonCtrl::renderButton( Point2I &offset, const RectI& updateRect )
             iconRect.point.y = offset.y + ( getHeight() - textureSize.y ) / 2;
          }
 
-         drawer->drawBitmapStretch(getBitmap(), iconRect );
+         drawIconStretch(getBitmap(), iconRect );
 
       } 
       else
@@ -377,7 +377,7 @@ void GuiIconButtonCtrl::renderButton( Point2I &offset, const RectI& updateRect )
             iconRect.point.y = offset.y + (getHeight() / 2) - (iconRect.extent.y / 2) + mButtonMargin.y;
          }
 
-         drawer->drawBitmapStretch(getBitmap(), iconRect );
+         drawIconStretch(getBitmap(), iconRect );
       }
    }
 
@@ -442,6 +442,16 @@ void GuiIconButtonCtrl::renderButton( Point2I &offset, const RectI& updateRect )
    }
 
    renderChildControls( offset, updateRect);
+}
+
+void GuiIconButtonCtrl::drawIconStretch(GFXTextureObject* texture, const RectI& iconRect)
+{
+   GFXDrawUtil* drawer = GFX->getDrawUtil();
+
+   if (iconRect.extent.x < (S32)texture->getWidth() || iconRect.extent.y < (S32)texture->getHeight())
+      drawer->drawBitmapStretch(texture, iconRect, GFXBitmapFlip_None, GFXTextureFilterLinear, false);
+   else
+      drawer->drawBitmapStretch(texture, iconRect);
 }
 
 // Draw the bitmap array's borders according to the button's state.

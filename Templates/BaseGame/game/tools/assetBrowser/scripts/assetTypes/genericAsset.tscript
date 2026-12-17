@@ -168,9 +168,14 @@ function GenericAsset::onDelete(%this)
 //likewise moved
 function GenericAsset::onMovePath(%this, %destinationPath)
 {
-   %assetPath = makeFullPath($CurrentAssetBrowser.getAssetFilePath(%this.getAssetId()));
+   %assetId = %this.getAssetId();
+   %looseFilesList = AssetDatabase.getAssetLooseFiles(%assetId);
    
-   moveAssetFile(%this, %destinationPath);
+   %newAssetPath = moveAssetFile(%this, %destinationPath);
+   if(%newAssetPath $= "")
+      return;
+      
+   %module = $CurrentAssetBrowser.dirHandler.getModuleFromAddress(%newAssetPath);
       
    %looseFilesList = AssetDatabase.getAssetLooseFiles(%this.getAssetId());
    for(%i=0; %i < getFieldCount(%looseFilesList); %i++)
@@ -180,7 +185,8 @@ function GenericAsset::onMovePath(%this, %destinationPath)
       moveAssetLooseFile(%looseFile, %destinationPath);
    }
    
-   AssetDatabase.refreshAsset(%this.getAssetId());
+   AssetDatabase.removeDeclaredAsset(%assetId);
+   AssetDatabase.addDeclaredAsset(%module, %newAssetPath);
 
    $CurrentAssetBrowser.refresh();
 }

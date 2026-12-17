@@ -1089,11 +1089,6 @@ DefineEngineMethod(ReflectionProbe, postApply, void, (), ,
 DefineEngineMethod(ReflectionProbe, Bake, void, (), ,
    "@brief Bakes the cubemaps for a reflection probe\n\n.")
 {
-   ReflectionProbe *clientProbe = (ReflectionProbe*)object->getClientObject();
-
-   if (clientProbe)
-   {
-      clientProbe->bake();
-   }
+   object->bake();
 }
 

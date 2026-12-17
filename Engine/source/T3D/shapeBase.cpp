@@ -304,6 +304,22 @@ ShapeBaseData::~ShapeBaseData()
       dFree(remap_buffer);
 }
 
+DebrisData* ShapeBaseData::getDefaultDebrisData()
+{
+   static SimObjectPtr<DebrisData> sDefaultDebrisData;
+   if (sDefaultDebrisData.isNull())
+   {
+      DebrisData* data = new DebrisData;
+      if (!data->registerObject())
+      {
+         delete data;
+         return NULL;
+      }
+      sDefaultDebrisData = data;
+   }
+   return sDefaultDebrisData;
+}
+
 bool ShapeBaseData::preload(bool server, String &errorStr)
 {
    if (!Parent::preload(server, errorStr))
@@ -2001,7 +2017,7 @@ void ShapeBase::blowUp()
    TSShapeInstance *debShape = NULL;
 
    Resource<TSShape> debrisShape;
-   if( mDataBlock->debrisShapeAssetRef.isNull() || !(debrisShape = mDataBlock->debrisShapeAssetRef.assetPtr->getShapeResource()) )
+   if(mDataBlock->debrisShapeAssetRef.isNull() || !(debrisShape = mDataBlock->debrisShapeAssetRef.assetPtr->getShapeResource()) )
    {
       return;
    }
@@ -2014,32 +2030,32 @@ void ShapeBase::blowUp()
    Vector< TSPartInstance * > partList;
    TSPartInstance::breakShape( debShape, 0, partList, NULL, NULL, 0 );
 
-   if( !mDataBlock->debris )
+   DebrisData* debrisData = mDataBlock->debris ? mDataBlock->debris : ShapeBaseData::getDefaultDebrisData();
+
+   if(debrisData)
    {
-      mDataBlock->debris = new DebrisData;
-   }
-
-   // cycle through partlist and create debris pieces
-   for( U32 i=0; i<partList.size(); i++ )
-   {
-      //Point3F axis( 0.0, 0.0, 1.0 );
-      Point3F randomDir = MathUtils::randomDir( damageDir, 0, 50 );
-
-      Debris *debris = new Debris;
-      debris->setPartInstance( partList[i] );
-      debris->init( center, randomDir );
-      debris->onNewDataBlock( mDataBlock->debris, false );
-      debris->setTransform( trans );
-
-      if( !debris->registerObject() )
+      // cycle through partlist and create debris pieces
+      for( U32 i=0; i<partList.size(); i++ )
       {
-         Con::warnf( ConsoleLogEntry::General, "Could not register debris for class: %s", mDataBlock->getName() );
-         delete debris;
-         debris = NULL;
-      }
-      else
-      {
-         debShape->incDebrisRefCount();
+         //Point3F axis( 0.0, 0.0, 1.0 );
+         Point3F randomDir = MathUtils::randomDir( damageDir, 0, 50 );
+
+         Debris *debris = new Debris;
+         debris->setPartInstance( partList[i] );
+         debris->init( center, randomDir );
+         debris->onNewDataBlock(debrisData, false );
+         debris->setTransform( trans );
+
+         if( !debris->registerObject() )
+         {
+            Con::warnf( ConsoleLogEntry::General, "Could not register debris for class: %s", mDataBlock->getName() );
+            delete debris;
+            debris = NULL;
+         }
+         else
+         {
+            debShape->incDebrisRefCount();
+         }
       }
    }
 

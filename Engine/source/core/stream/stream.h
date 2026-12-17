@@ -133,7 +133,7 @@ public:
    /// writeString is safer.
    void writeLongString(U32 maxStringLen, const char *string);
 
-   inline bool Put(char character) { return write(character); }
+   inline bool Put(char character) { return write(1, &character); }
 
    /// Write raw text to the stream
    void writeText(const char *text);

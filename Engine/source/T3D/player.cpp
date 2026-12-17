@@ -1990,6 +1990,11 @@ bool Player::onNewDataBlock( GameBaseData *dptr, bool reload )
    {
       for (U32 i=0; i<ShapeBase::MaxMountedImages; ++i)
       {
+         //Clear the old shape instance and threads to be safe
+         SAFE_DELETE(mShapeFPInstance[i]);
+         mShapeFPAmbientThread[i] = NULL;
+         mShapeFPAnimThread[i] = NULL;
+
          if (mDataBlock->shapeFPAssetRef[i].isNull())
             continue;
 

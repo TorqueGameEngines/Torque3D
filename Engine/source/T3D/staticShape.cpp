@@ -248,6 +248,8 @@ void StaticShape::_updatePhysics()
 {
    if (PHYSICSMGR)
    {
+      SAFE_DELETE(mPhysicsRep);
+
       PhysicsCollision* colShape = NULL;
 
       Resource<TSShape> shape = mDataBlock->shapeAssetRef.assetPtr->getShapeResource();

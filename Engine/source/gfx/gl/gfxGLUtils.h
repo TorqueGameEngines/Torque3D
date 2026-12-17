@@ -97,7 +97,7 @@ inline U32 getCompressedSurfaceSize(GFXFormat format,U32 width, U32 height, U32 
    width = getMax(U32(1), width >> mipLevel);
 
    U32 sizeMultiple = 0;
-   if(format == GFXFormatBC1 || format == GFXFormatBC1_SRGB)
+   if(format == GFXFormatBC1 || format == GFXFormatBC1_SRGB || format == GFXFormatBC4)
       sizeMultiple = 8;
    else
       sizeMultiple = 16;

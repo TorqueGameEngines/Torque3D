@@ -487,12 +487,15 @@ bool GameConnection::readConnectRequest(BitStream *stream, const char **errorStr
       }
    }
 
-   stream->read(&mConnectArgc);
-   if(mConnectArgc > MaxConnectArgs)
+   U32 connectArgc;
+   stream->read(&connectArgc);
+   if(connectArgc > MaxConnectArgs)
    {
       *errorString = "CR_INVALID_ARGS";
       return false;
    }
+
+   mConnectArgc = connectArgc;
 
    char buffer[256];
    Net::addressToString(getNetAddress(), buffer);

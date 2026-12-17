@@ -137,6 +137,14 @@ GFX_ImplementTextureProfile(  PostFxTargetProfile,
                               GFXTextureProfile::Pooled,
                               GFXTextureProfile::NONE );
 
+//Mostly for GL to play nicer with 1d textures
+GFX_ImplementTextureProfile(PostFxTarget1DProfile,
+                              GFXTextureProfile::DiffuseMap,
+                              GFXTextureProfile::PreserveSize | 
+                              GFXTextureProfile::RenderTarget | 
+                              GFXTextureProfile::Pooled,
+                              GFXTextureProfile::NONE);
+
 IMPLEMENT_CONOBJECT(PostEffect);
 
 
@@ -1283,8 +1291,9 @@ void PostEffect::_setupTarget( const SceneRenderState *state, bool *outClearTarg
             !mTargetTex ||
             mTargetTex.getWidthHeight() != targetSize )
       {
+         bool is1D = !mTargetSize.isZero() && targetSize.y == 1 && targetSize.x > 1;
          mTargetTex.set( targetSize.x, targetSize.y, mTargetFormat,
-            &PostFxTargetProfile, "PostEffect::_setupTarget", mMipCap);
+            is1D ? &PostFxTarget1DProfile : &PostFxTargetProfile, "PostEffect::_setupTarget", mMipCap);
 
          if ( mTargetClear == PFXTargetClear_OnCreate )
             *outClearTarget = true;

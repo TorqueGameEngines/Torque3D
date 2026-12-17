@@ -426,7 +426,7 @@ void TSShapeInstance::listMeshes( const String &state ) const
       {
          const MeshObjectInstance &mesh = mMeshObjects[i];
          if ( mesh.forceHidden )
-            Con::warnf( "meshidx %3d, %8s, %s", i, "Visible", mShape->getMeshName(i).c_str() );         
+            Con::warnf( "meshidx %3d, %8s, %s", i, "Hidden", mShape->getMeshName(i).c_str() );         
       }
    }
    else if ( state.equal( "Visible", String::NoCase ) )
@@ -435,7 +435,7 @@ void TSShapeInstance::listMeshes( const String &state ) const
       {
          const MeshObjectInstance &mesh = mMeshObjects[i];
          if ( !mesh.forceHidden )
-            Con::warnf( "meshidx %3d, %8s, %s", i, "Hidden", mShape->getMeshName(i).c_str() );         
+            Con::warnf( "meshidx %3d, %8s, %s", i, "Visible", mShape->getMeshName(i).c_str() );         
       }
    }
    else

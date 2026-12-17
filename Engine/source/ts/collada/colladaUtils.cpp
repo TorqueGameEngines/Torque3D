@@ -3201,6 +3201,7 @@ void BakeJob::execute()
          if (node.normalIdx >= 0)
          {
             Point3F normal = mSrcList->mNormals[node.normalIdx];
+            mInvBaseXform.mulV(normal);
             normal.normalize();
 
             mTargetMesh->mNormals[localTargetIdx] = aiVector3D(normal.x, normal.y, normal.z);
@@ -3245,7 +3246,7 @@ ExportWorkspace::~ExportWorkspace()
    mMeshList.clear();
 }
 
-bool ColladaUtils::ExportWorkspace::gatherScene()
+bool ColladaUtils::ExportWorkspace::gatherScene(MatrixF& rootMat)
 {
    mError.mStage = ExportErr::Gather;
    // reserve space for the meshes and materials
@@ -3256,23 +3257,9 @@ bool ColladaUtils::ExportWorkspace::gatherScene()
    if (shapeCount == 0 || !mScene)
       return false;
 
-   //reconstruct the base transform for the scene by finding the largest object in the scene and using its transform as the base.
-   F32 maxLen = -1.0f;
-   for (U32 shapeIdx = 0; shapeIdx < shapeCount; ++shapeIdx)
-   {
-      SceneObject* sObj = mSrcData.meshData[shapeIdx].originatingObject;
-      if (sObj && !(sObj->isGlobalBounds()))
-      {
-         F32 testLen = sObj->getWorldBox().len_max();
-         if (testLen > maxLen)
-         {
-            maxLen = testLen;
-            mBaseXform = sObj->getTransform();
-         }
-      }
-   }
-   toAssimpMat(mBaseXform, Point3F::One, mScene->mRootNode->mTransformation);
-   
+   mBaseXform = rootMat;
+   //toAssimpMat(mBaseXform, Point3F::One, mScene->mRootNode->mTransformation);
+   mScene->mRootNode->mTransformation = aiMatrix4x4();
 
    mMatMap.clear();
    mMatMap.insert(-1, -1);
@@ -3474,8 +3461,6 @@ bool ColladaUtils::ExportWorkspace::buildSceneGraph()
 
    U32 flatNodeIdx = 0;
 
-   MatrixF invBaseXform = mBaseXform;
-   invBaseXform.inverse();
    // here on down is where we reserve the actual ainodes and aimeshes for the scene graph.
    // We don't fill them out yet, just reserve the space and set up the hierarchy.
    // that's what fillmeshes and bakejobs are for, which will be done in parallel.
@@ -3491,7 +3476,7 @@ bool ColladaUtils::ExportWorkspace::buildSceneGraph()
          objectNode->mName = aiString(cachedLodName.c_str());
 
          MatrixF cloneXform;
-         cloneXform.mul(invBaseXform, meshLod.meshTransform);
+         cloneXform.mul(mBaseXform, meshLod.meshTransform);
 
          aiMatrix4x4 xForm;
          toAssimpMat(cloneXform, meshLod.scale, xForm);
@@ -3529,9 +3514,6 @@ bool ColladaUtils::ExportWorkspace::fillMeshes()
 
    ThreadPool* pool = &ThreadPool::GLOBAL();
 
-   MatrixF invBaseXform = mBaseXform;
-   invBaseXform.inverse();
-
    // filter out the meshes that are the original owners of the resources, and only bake those out.
    // The others will be deep cloned from the originals.
    for (U32 shapeIdx = 0; shapeIdx < mCaps.mNodeCount; ++shapeIdx)
@@ -3549,10 +3531,9 @@ bool ColladaUtils::ExportWorkspace::fillMeshes()
          const OptimizedPolyList& activeMeshSrc = mSrcData.detailLevels[lodIdx].mesh;
          U32 lodMeshBase = (shapeIdx * mCaps.mLODCount * mCaps.mMatCount) + (lodIdx * mCaps.mMatCount);
 
-         MatrixF cloneXform = meshLod.meshTransform;
-         cloneXform.mul(invBaseXform);
-         MatrixF localNodeInverseMatrix = cloneXform;
-         localNodeInverseMatrix.fullInverse();
+         MatrixF localNodeInverseMatrix = meshLod.meshTransform;
+         localNodeInverseMatrix.scale(meshLod.scale);
+         localNodeInverseMatrix.inverse();
 
          for (U32 matIdx = 0; matIdx < mCaps.mMatCount; ++matIdx)
          {
@@ -3941,7 +3922,7 @@ void ColladaUtils::toAssimpMat(const MatrixF& inMat, const Point3F& scale, aiMat
    outMat.d4 = inMat(3, 3);
 }
 
-bool ColladaUtils::exportMeshes(const Torque::Path& inPath, OptimizedPolyList& polyList, const String& format, const String& meshName)
+bool ColladaUtils::exportMeshes(const Torque::Path& inPath, OptimizedPolyList& polyList, const String& format, MatrixF& rootMat, const String& meshName)
 {
    if (polyList.mPolyList.empty() || polyList.mVertexList.empty()) return false;
 
@@ -3965,11 +3946,10 @@ bool ColladaUtils::exportMeshes(const Torque::Path& inPath, OptimizedPolyList& p
       exportData.materials.push_back(polyList.mMaterialList[i]);
       exportData.detailLevels[0].materialRefList.insert(i, i);
    }
-
-   return exportMeshes(inPath, exportData, format);
+   return exportMeshes(inPath, exportData, format, rootMat);
 }
 
-bool ColladaUtils::exportMeshes(const Torque::Path& inPath, const ExportData& exportData, const String& format)
+bool ColladaUtils::exportMeshes(const Torque::Path& inPath, const ExportData& exportData, const String& format, MatrixF& rootMat)
 {
    if (exportData.meshData.empty())
    {
@@ -3979,7 +3959,7 @@ bool ColladaUtils::exportMeshes(const Torque::Path& inPath, const ExportData& ex
 
    ExportWorkspace work(exportData, inPath);
 
-   if (!work.gatherScene())
+   if (!work.gatherScene(rootMat))
    {
       ExportErr err = work.getExportError();
       Con::errorf("[Assimp Export] Failed during GATHER stage. Object Index: %d, LOD Size: %d",

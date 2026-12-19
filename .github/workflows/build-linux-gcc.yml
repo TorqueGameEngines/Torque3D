@@ -70,7 +70,6 @@ jobs:
                       libasound2-dev \
                       libpipewire-0.3-dev \
                       portaudio19-dev \
-                      oss4-dev \
                       libjack-dev \
                       libpulse-dev \
                       libdbus-1-dev \

@@ -424,6 +424,14 @@ bool StackWalker::ShowCallstack(HANDLE hThread, CONTEXT const & context, PReadPr
    s.AddrFrame.Mode = AddrModeFlat;
    s.AddrStack.Offset = c.Rsp;
    s.AddrStack.Mode = AddrModeFlat;
+#elif defined(_M_ARM64)
+   imageType = IMAGE_FILE_MACHINE_ARM64;
+   s.AddrPC.Offset = c.Pc;
+   s.AddrPC.Mode = AddrModeFlat;
+   s.AddrFrame.Offset = c.Fp;
+   s.AddrFrame.Mode = AddrModeFlat;
+   s.AddrStack.Offset = c.Sp;
+   s.AddrStack.Mode = AddrModeFlat;
 #elif _M_IA64
    imageType = IMAGE_FILE_MACHINE_IA64;
    s.AddrPC.Offset = c.StIIP;

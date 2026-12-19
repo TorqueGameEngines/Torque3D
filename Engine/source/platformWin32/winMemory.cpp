@@ -21,7 +21,7 @@
 //-----------------------------------------------------------------------------
 
 #include "platformWin32/platformWin32.h"
-#include <xmmintrin.h>
+#include <malloc.h>
 
 void* dMemcpy(void *dst, const void *src, dsize_t size)
 {
@@ -65,10 +65,10 @@ void dRealFree(void* p)
 
 void *dMalloc_aligned(dsize_t in_size, S32 alignment)
 {
-   return _mm_malloc(in_size, alignment);
+   return _aligned_malloc(in_size, alignment);
 }
 
 void dFree_aligned(void* p)
 {
-   return _mm_free(p);
+   return _aligned_free(p);
 }

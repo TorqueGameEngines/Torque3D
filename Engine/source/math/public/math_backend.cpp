@@ -47,7 +47,7 @@ math_backend::backend math_backend::choose_backend(U32 cpu_flags)
    if (cpu_flags & CPU_PROP_SSE4_1) return backend::sse41;
    if (cpu_flags & CPU_PROP_SSE2)  return backend::sse2;
 
-#elif defined(__aarch64__) || defined(__ARM_NEON)
+#elif defined(__aarch64__) || defined(__ARM_NEON) || defined(_M_ARM64)
 
    if (cpu_flags & CPU_PROP_NEON) return backend::neon;
 
@@ -86,7 +86,7 @@ void math_backend::install_from_cpu_flags(uint32_t cpu_flags)
          float3::dispatch::install_sse2();
          mat44::dispatch::install_sse2();
          break;
-#elif defined(__aarch64__) || defined(__ARM_NEON)
+#elif defined(__aarch64__) || defined(__ARM_NEON) || defined(_M_ARM64)
       case backend::neon:
          float4::dispatch::install_neon();
          float3::dispatch::install_neon();

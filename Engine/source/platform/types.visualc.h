@@ -81,6 +81,10 @@ typedef unsigned _int64 U64;
 #  define TORQUE_CPU_STRING "x64"
 #  define TORQUE_CPU_X64
 #  define TORQUE_LITTLE_ENDIAN
+#elif defined( _M_ARM64 )
+#  define TORQUE_CPU_STRING "ARM64"
+#  define TORQUE_CPU_ARM64
+#  define TORQUE_LITTLE_ENDIAN
 #elif defined( _M_IX86 )
 #  define TORQUE_CPU_STRING "x86"
 #  define TORQUE_CPU_X86

@@ -31,7 +31,36 @@
 Platform::SystemInfo_struct Platform::SystemInfo;
 extern void PlatformBlitInit();
 
-static void getBrand(char* brand)
+#if defined(TORQUE_CPU_ARM64)
+
+// Arm has no CPUID. Windows publishes the processor name in the registry instead.
+static void getBrand(char* brand, U32 brandSize)
+{
+   HKEY hKey;
+   if (::RegOpenKeyExA(HKEY_LOCAL_MACHINE, "Hardware\\Description\\System\\CentralProcessor\\0", 0, KEY_QUERY_VALUE, &hKey) == ERROR_SUCCESS)
+   {
+      DWORD size = brandSize - 1; // leave room for the terminator
+      if (::RegQueryValueExA(hKey, "ProcessorNameString", NULL, NULL, (LPBYTE)brand, &size) != ERROR_SUCCESS)
+         brand[0] = '\0';
+
+      ::RegCloseKey(hKey);
+   }
+}
+
+static void detectCpuFeatures(Platform::SystemInfo_struct::Processor& processor)
+{
+   if (::IsProcessorFeaturePresent(PF_ARM_NEON_INSTRUCTIONS_AVAILABLE))
+      processor.properties |= CPU_PROP_NEON;
+
+   if (processor.isMultiCore)
+      processor.properties |= CPU_PROP_MP;
+
+   processor.properties |= CPU_PROP_64bit;
+}
+
+#else
+
+static void getBrand(char* brand, U32 brandSize)
 {
    S32 extendedInfo[4];
    __cpuid(extendedInfo, 0x80000000);
@@ -122,6 +151,8 @@ static void detectCpuFeatures(Platform::SystemInfo_struct::Processor &processor)
 #endif
 }
 
+#endif // TORQUE_CPU_ARM64
+
 void Processor::init()
 {
    // Reference:
@@ -130,23 +161,32 @@ void Processor::init()
    //    www.intel.com
    //       http://developer.intel.com/design/PentiumII/manuals/24512701.pdf
 
+#if defined(TORQUE_CPU_ARM64)
+   Platform::SystemInfo.processor.type = CPU_ArmCompatible;
+   Platform::SystemInfo.processor.name = StringTable->insert("Unknown Arm Compatible");
+#else
    Platform::SystemInfo.processor.type = CPU_X86Compatible;
    Platform::SystemInfo.processor.name = StringTable->insert("Unknown x86 Compatible");
+#endif
+
    Platform::SystemInfo.processor.mhz  = 0;
    Platform::SystemInfo.processor.properties = CPU_PROP_C | CPU_PROP_FPU | CPU_PROP_LE;
 
    char  vendor[0x20];
    dMemset(vendor, 0, sizeof(vendor));
 
+#if !defined(TORQUE_CPU_ARM64)
    S32 vendorInfo[4];
    __cpuid(vendorInfo, 0);
    *reinterpret_cast<int*>(vendor) = vendorInfo[1];     // ebx
    *reinterpret_cast<int*>(vendor + 4) = vendorInfo[3]; // edx
    *reinterpret_cast<int*>(vendor + 8) = vendorInfo[2]; // ecx
+#endif
 
    char brand[0x40];
-   dMemset(brand, 0, sizeof(brand));
-   getBrand(brand);
+   U32 brandSize = sizeof(brand);
+   dMemset(brand, 0, brandSize);
+   getBrand(brand, brandSize);
 
    SetProcessorInfo(Platform::SystemInfo.processor, vendor, brand);
    detectCpuFeatures(Platform::SystemInfo.processor);
@@ -194,6 +234,8 @@ void Processor::init()
       Con::printf("      AVX2 detected");
    if (Platform::SystemInfo.processor.properties & CPU_PROP_AVX512)
       Con::printf("      AVX512 detected");
+   if (Platform::SystemInfo.processor.properties & CPU_PROP_NEON)
+      Con::printf("      NEON detected");
 
    if (Platform::SystemInfo.processor.properties & CPU_PROP_MP)
       Con::printf("   MultiCore CPU detected [%i cores, %i logical]", Platform::SystemInfo.processor.numPhysicalProcessors, Platform::SystemInfo.processor.numLogicalProcessors);

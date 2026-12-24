@@ -3815,9 +3815,9 @@ void WorldEditor::makeSelectionPrefab( const char *filename, bool dontReplaceOri
       sObj = dynamic_cast<SceneObject*>(obj);
       if (sObj && !(sObj->isGlobalBounds()))
       {
-         if (maxLen < sObj->getWorldBox().len_max())
+         if (maxLen < sObj->getObjBox().len_max())
          {
-            maxLen = sObj->getWorldBox().len_max();
+            maxLen = sObj->getObjBox().len_max();
             fabMat.setPosition(sObj->getPosition());
          }
       }
@@ -3998,7 +3998,7 @@ bool WorldEditor::makeSelectionAMesh(const char *filename)
 
    //
    Point3F centroid;
-   MatrixF orientation;
+   MatrixF orientation = MatrixF::Identity;
 
    if (objectList.size() == 1)
    {
@@ -4007,23 +4007,7 @@ bool WorldEditor::makeSelectionAMesh(const char *filename)
    }
    else
    {
-      SimObject* obj = NULL;
-      SceneObject* sObj = NULL;
-      F32 maxLen = 0;
-      for (S32 i = 0; i < found.size(); i++)
-      {
-         obj = found[i];
-         sObj = dynamic_cast<SceneObject*>(obj);
-         if (sObj && !(sObj->isGlobalBounds()))
-         {
-            if (maxLen < sObj->getWorldBox().len_max())
-            {
-               maxLen = sObj->getWorldBox().len_max();
-               orientation = sObj->getTransform();
-               centroid = sObj->getPosition();
-            }
-         }
-      }
+      centroid = getSelectionCentroid();
    }
 
    orientation.setPosition(centroid);

@@ -3803,40 +3803,21 @@ void WorldEditor::makeSelectionPrefab( const char *filename, bool dontReplaceOri
    // Transform from World to Prefab space.
    MatrixF fabMat(true);
    fabMat.setPosition( mSelected->getCentroid() );
-
-   MatrixF objMat;
-   SimObject *obj = NULL;
-   SceneObject *sObj = NULL;
-
-   F32 maxLen = 0;
-   for (S32 i = 0; i < found.size(); i++)
-   {
-      obj = found[i];
-      sObj = dynamic_cast<SceneObject*>(obj);
-      if (sObj && !(sObj->isGlobalBounds()))
-      {
-         if (maxLen < sObj->getObjBox().len_max())
-         {
-            maxLen = sObj->getObjBox().len_max();
-            fabMat.setPosition(sObj->getPosition());
-         }
-      }
-   }
    fabMat.inverse();
 
+   MatrixF objMat;
+   SceneObject*obj = NULL;
 
    for ( S32 i = 0; i < found.size(); i++ )
    {      
-      obj = found[i];
-      sObj = dynamic_cast< SceneObject* >( obj );
+      obj = dynamic_cast<SceneObject*>(found[i]);
+      if (!obj)
+         continue;
 
       obj->assignName( "" );
 
-      if ( sObj )
-      {         
-         objMat.mul( fabMat, sObj->getTransform() );
-         sObj->setTransform( objMat );
-      }
+      objMat.mul( fabMat, obj->getTransform() );
+      obj->setTransform( objMat );
 
       group->addObject( obj );         
    }

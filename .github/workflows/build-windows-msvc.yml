@@ -45,6 +45,18 @@ jobs:
                           msvc_arch: "amd64",
                           can_test: true,
                       }
+                    - {
+                          name: "Windows ARM64 MSVC Visual Studio 2026",    
+                          os: "windows-11-arm",
+                          build_type: "Release",
+                          cc: "cl",
+                          cxx: "cl",
+                          generator: "Visual Studio 18 2026",
+                          cmake_args: "-A ARM64",
+                          compiler_family: "msvc",
+                          msvc_arch: "arm64",
+                          can_test: true,
+                    }
 
         steps:
             - uses: actions/checkout@v4
@@ -85,7 +97,6 @@ jobs:
                   run-build: true
                   build-args: --config ${{matrix.config.build_type}} --target install
 
-            # Skipped for ARM64 — binary cannot run on the x64 host runner.
             - name: Unit Tests
               if: matrix.config.can_test
               run: |

@@ -205,8 +205,9 @@ void GFXGLDevice::enumerateAdapters( Vector<GFXAdapter*> &adapterList )
    adapterList.push_back(toAdd);
 
    // Cleanup window & open gl context
-   SDL_DestroyWindow( tempWindow );
+   // On some drivers if we don't clean up the context first, it can deadlock
    SDL_GL_DeleteContext( tempContext );
+   SDL_DestroyWindow( tempWindow );
 }
 
 void GFXGLDevice::enumerateVideoModes() 

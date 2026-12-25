@@ -5,6 +5,38 @@ namespace
 {
    typedef float32x4_t f32x4;
 
+   // Build from compile-time constants
+   inline f32x4 v_const(float x, float y, float z, float w)
+   {
+#if defined(_MSC_VER) && !defined(__clang__)
+      alignas(16) const float tmp[4] = { x, y, z, w };
+      return vld1q_f32(tmp);
+#else
+      return { x, y, z, w };
+#endif
+   }
+
+   inline uint32x4_t u32_const(uint32_t x, uint32_t y, uint32_t z, uint32_t w)
+   {
+#if defined(_MSC_VER) && !defined(__clang__)
+      alignas(16) const uint32_t tmp[4] = { x, y, z, w };
+      return vld1q_u32(tmp);
+#else
+      return { x, y, z, w };
+#endif
+   }
+
+   // The 4 byte pattern a,b,c,d repeated 4 times
+   inline uint8x16_t u8_const_4x4(uint8_t a, uint8_t b, uint8_t c, uint8_t d)
+   {
+#if defined(_MSC_VER) && !defined(__clang__)
+      alignas(16) const uint8_t tmp[16] = { a,b,c,d, a,b,c,d, a,b,c,d, a,b,c,d };
+      return vld1q_u8(tmp);
+#else
+      return { a,b,c,d, a,b,c,d, a,b,c,d, a,b,c,d };
+#endif
+   }
+
    //------------------------------------------------------
    // Load / Store
    //------------------------------------------------------
@@ -16,7 +48,15 @@ namespace
 
    inline f32x4 v_set(float x, float y, float z, float w)
    {
-       return { x, y, z, w }; // lane0=x, lane1=y, lane2=z, lane3=w
+#if defined(_MSC_VER) && !defined(__clang__)
+      f32x4 v = vdupq_n_f32(x);
+      v = vsetq_lane_f32(y, v, 1);
+      v = vsetq_lane_f32(z, v, 2);
+      v = vsetq_lane_f32(w, v, 3);
+      return v;
+#else
+      return { x, y, z, w }; // lane0=x, lane1=y, lane2=z, lane3=w
+#endif
    }
 
    inline f32x4 v_insert_w(f32x4 v, f32x4 w)
@@ -28,7 +68,7 @@ namespace
        f32x4 w_broadcast = vdupq_n_f32(w_val);
 
        // mask to select only lane3
-       uint32x4_t mask = {0, 0, 0, 0xFFFFFFFF};
+       uint32x4_t mask = u32_const(0, 0, 0, 0xFFFFFFFF);
 
        // vbslq: if mask bit=1, take from first argument, else take from second
        return vbslq_f32(mask, w_broadcast, v);
@@ -39,12 +79,12 @@ namespace
    //------------------------------------------------------
    inline f32x4 v_mask_xyz()
    {
-       uint32x4_t mask = {
+       uint32x4_t mask = u32_const(
            0xFFFFFFFF,
            0xFFFFFFFF,
            0xFFFFFFFF,
            0x00000000
-       };
+       );
 
        return vreinterpretq_f32_u32(mask);
    }
@@ -65,10 +105,7 @@ namespace
        uint8x16_t base = vdupq_n_u8((uint8_t)(x * 4));
 
        // byte offsets inside a float (0,1,2,3 repeated 4 times)
-       const uint8x16_t offsets = {
-           0,1,2,3,  0,1,2,3,
-           0,1,2,3,  0,1,2,3
-       };
+       const uint8x16_t offsets = u8_const_4x4(0, 1, 2, 3);
 
        uint8x16_t idx = vaddq_u8(base, offsets);
 
@@ -94,7 +131,7 @@ namespace
 
    inline f32x4 v_preserve_w(f32x4 newv, f32x4 original)
    {
-      float32x4_t mask = {0.0f, 0.0f, 0.0f, 1.0f};
+      float32x4_t mask = v_const(0.0f, 0.0f, 0.0f, 1.0f);
       return vbslq_f32(vreinterpretq_u32_f32(mask), original, newv);
    }
 
@@ -167,7 +204,7 @@ namespace
 
    inline f32x4 v_dot3(f32x4 a, f32x4 b)
    {
-      float32x4_t mask = {1.0f, 1.0f, 1.0f, 0.0f};
+      float32x4_t mask = v_const(1.0f, 1.0f, 1.0f, 0.0f);
       f32x4 mul = vmulq_f32(a, b);
       mul = vmulq_f32(mul, mask);
       float32x2_t sum2 = vpadd_f32(vget_low_f32(mul), vget_high_f32(mul));
@@ -177,25 +214,25 @@ namespace
 
    inline f32x4 v_cross(f32x4 a, f32x4 b)
    {
-      f32x4 a_yzx = { vgetq_lane_f32(a,1),
+      f32x4 a_yzx = v_set( vgetq_lane_f32(a,1),
                     vgetq_lane_f32(a,2),
                     vgetq_lane_f32(a,0),
-                    0.0f };
+                    0.0f );
 
-      f32x4 b_zxy = { vgetq_lane_f32(b,2),
+      f32x4 b_zxy = v_set( vgetq_lane_f32(b,2),
                     vgetq_lane_f32(b,0),
                     vgetq_lane_f32(b,1),
-                    0.0f };
+                    0.0f );
 
-      f32x4 a_zxy = { vgetq_lane_f32(a,2),
+      f32x4 a_zxy = v_set( vgetq_lane_f32(a,2),
                     vgetq_lane_f32(a,0),
                     vgetq_lane_f32(a,1),
-                    0.0f };
+                    0.0f );
 
-      f32x4 b_yzx = { vgetq_lane_f32(b,1),
+      f32x4 b_yzx = v_set( vgetq_lane_f32(b,1),
                     vgetq_lane_f32(b,2),
                     vgetq_lane_f32(b,0),
-                    0.0f };
+                    0.0f );
 
       return vsubq_f32(
         vmulq_f32(a_yzx, b_zxy),
@@ -206,7 +243,7 @@ namespace
    inline f32x4 v_normalize3(f32x4 v)
    {
       const float32x4_t zero = vdupq_n_f32(0.0f);
-      const float32x4_t fallback = {0.0f, 0.0f, 1.0f, 0.0f};
+      const float32x4_t fallback = v_const(0.0f, 0.0f, 1.0f, 0.0f);
 
       f32x4 dot = v_dot3(v, v);
 
@@ -261,10 +298,10 @@ namespace
    inline f32x4x4 m_identity()
    {
        f32x4x4 m;
-       m.r0 = {1,0,0,0};
-       m.r1 = {0,1,0,0};
-       m.r2 = {0,0,1,0};
-       m.r3 = {0,0,0,1};
+       m.r0 = v_const(1,0,0,0);
+       m.r1 = v_const(0,1,0,0);
+       m.r2 = v_const(0,0,1,0);
+       m.r3 = v_const(0,0,0,1);
        return m;
    }
 
@@ -281,12 +318,12 @@ namespace
        f32x4 z = v_dot4(m.r2, v);
        f32x4 w = v_dot4(m.r3, v);
 
-       return {
+       return v_set(
            v_extract0(x),
            v_extract0(y),
            v_extract0(z),
            v_extract0(w)
-       };
+       );
    }
 
    inline f32x4 m_mul_vec3(const f32x4x4& m, f32x4 v)
@@ -295,12 +332,12 @@ namespace
        f32x4 y = v_dot3(m.r1, v);
        f32x4 z = v_dot3(m.r2, v);
 
-       return {
+       return v_set(
            v_extract0(x),
            v_extract0(y),
            v_extract0(z),
            0.0f
-       };
+       );
    }
 
    inline f32x4x4 m_transpose(const f32x4x4& m)
@@ -339,12 +376,12 @@ namespace
            f32x4 z = v_dot4(row, bt.r2);
            f32x4 w = v_dot4(row, bt.r3);
 
-           return f32x4{
+           return v_set(
                v_extract0(x),
                v_extract0(y),
                v_extract0(z),
                v_extract0(w)
-           };
+           );
        };
 
        f32x4x4 C;
@@ -422,9 +459,9 @@ namespace
    {
       vec4_batch4 r;
 
-      r.x = (f32x4){ ptr[0], ptr[3], ptr[6], ptr[9] };
-      r.y = (f32x4){ ptr[1], ptr[4], ptr[7], ptr[10] };
-      r.z = (f32x4){ ptr[2], ptr[5], ptr[8], ptr[11] };
+      r.x = v_set( ptr[0], ptr[3], ptr[6], ptr[9] );
+      r.y = v_set( ptr[1], ptr[4], ptr[7], ptr[10] );
+      r.z = v_set( ptr[2], ptr[5], ptr[8], ptr[11] );
 
       if (fillW)
       {

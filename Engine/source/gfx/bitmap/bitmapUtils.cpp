@@ -26,7 +26,9 @@
 
 #ifndef STB_IMAGE_RESIZE2_IMPLEMENTATION
 #define STB_IMAGE_RESIZE2_IMPLEMENTATION
+#if !(defined(_MSC_VER) && defined(_M_ARM64))
 #define STBIR_PROFILE
+#endif
 #include "gfx/bitmap/loaders/stb/stb_image_resize2.h"
 #endif // !STB_IMAGE_RESIZE2_IMPLEMENTATION
 

@@ -68,7 +68,10 @@ class WorldEditorSelection : public SimPersistSet
       /// If false, the selection has been modified and bounding box values
       /// and center points need to be recomputed.
       bool mCentroidValid;
-      
+
+      /// If true, the selection is using the box center as the centroid.
+      bool mUsingBoxCenter;
+
       /// If true, the selection contains one or more objects that have
       /// global bounds enabled.
       bool mContainsGlobalBounds;

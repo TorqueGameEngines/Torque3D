@@ -36,6 +36,7 @@ ConsoleDocClass( WorldEditorSelection,
 
 WorldEditorSelection::WorldEditorSelection()
    :  mCentroidValid(false),
+      mUsingBoxCenter(false),
       mAutoSelect(false),
       mContainsGlobalBounds(false),
       mPrevCentroid(0.0f, 0.0f, 0.0f)
@@ -183,47 +184,72 @@ bool WorldEditorSelection::containsGlobalBounds()
 
 void WorldEditorSelection::updateCentroid()
 {
-   if( mCentroidValid )
+   bool useBoxCenter = true;
+   WorldEditor* wedit = NULL;
+   if (Sim::findObject("EWorldEditor", wedit))
+      useBoxCenter = wedit->mObjectsUseBoxCenter;
+
+   if (mCentroidValid && mUsingBoxCenter == useBoxCenter)
       return;
-      
+
+   mUsingBoxCenter = useBoxCenter;
+
    resolvePIDs();
 
    mCentroidValid = true;
 
-   mCentroid.set(0,0,0);
+   mCentroid.set(0, 0, 0);
    mBoxCentroid = mCentroid;
    mBoxBounds.minExtents.set(1e10, 1e10, 1e10);
    mBoxBounds.maxExtents.set(-1e10, -1e10, -1e10);
 
    mContainsGlobalBounds = false;
 
-   if( empty() )
+   if (empty())
       return;
 
-   //
-   for( SimSet::iterator iter = begin(); iter != end(); ++ iter )
+   F32 maxLen = 0.0f;
+   SimObjectId anchorObj = U32_MAX;
+   for (SimSet::iterator iter = begin(); iter != end(); ++iter)
    {
-      SceneObject* obj = dynamic_cast<SceneObject*>( *iter );
-      if( !obj )
+      SceneObject* obj = dynamic_cast<SceneObject*>(*iter);
+      if (!obj)
          continue;
 
-      const MatrixF & mat = obj->getTransform();
+      const MatrixF& mat = obj->getTransform();
       Point3F wPos;
       mat.getColumn(3, &wPos);
 
-      //
-      mCentroid += wPos;
-
-      //
       const Box3F& bounds = obj->getWorldBox();
       mBoxBounds.minExtents.setMin(bounds.minExtents);
       mBoxBounds.maxExtents.setMax(bounds.maxExtents);
 
-      if(obj->isGlobalBounds())
+      if (obj->isGlobalBounds())
          mContainsGlobalBounds = true;
+
+      if (useBoxCenter)
+      {
+         mCentroid += wPos;
+      }
+      else if (!(obj->isGlobalBounds()))
+      {
+         const F32 len = obj->getObjBox().len_max();
+         if (maxLen < len)
+         {
+            maxLen = len;
+            mCentroid = wPos;
+         }
+         else if (maxLen == len && obj->getId() < anchorObj)
+         {
+            anchorObj = obj->getId();
+            mCentroid = wPos;
+         }
+      }
    }
 
-   mCentroid /= (F32) size();
+   if (useBoxCenter)
+      mCentroid /= (F32)size();
+
    mBoxCentroid = mBoxBounds.getCenter();
 }
 

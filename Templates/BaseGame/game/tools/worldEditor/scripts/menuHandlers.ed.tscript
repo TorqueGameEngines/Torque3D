@@ -855,6 +855,7 @@ function makeSelectedAMesh(%assetId, %createPrefab, %spawnNewStatic)
             break;
          }
       }
+      %selectionPos = EWorldEditor.getSelectionCentroid();
       
       if(%createPrefab)
       {
@@ -864,7 +865,7 @@ function makeSelectedAMesh(%assetId, %createPrefab, %spawnNewStatic)
       
       if(%spawnNewStatic)
       {
-         %selectionPos = EWorldEditor.getSelectedObject(0).getPosition();
+         //%selectionPos = EWorldEditor.getSelectedObject(0).getPosition();
          
          //Next, nuke 'em
          EditorMenuEditDelete();

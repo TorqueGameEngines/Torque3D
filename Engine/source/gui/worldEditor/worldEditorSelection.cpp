@@ -236,6 +236,7 @@ void WorldEditorSelection::updateCentroid()
          const F32 len = obj->getObjBox().len_max();
          if (maxLen < len)
          {
+            anchorObj = obj->getId();
             maxLen = len;
             mCentroid = wPos;
          }
@@ -471,9 +472,12 @@ void WorldEditorSelection::rotate(const EulerF & rot, const Point3F & center)
          mat.setColumn(3, Point3F(0,0,0));
          wMat.setColumn(3, Point3F(0,0,0));
 
+         MatrixF invWMat = wMat;
+         invWMat.inverse();
+
          transform.mul(wMat);
          transform.mul(MatrixF(rot));
-         transform.mul(mat);
+         transform.mul(invWMat);
          mat.mul(transform);
 
          mat.normalize();
